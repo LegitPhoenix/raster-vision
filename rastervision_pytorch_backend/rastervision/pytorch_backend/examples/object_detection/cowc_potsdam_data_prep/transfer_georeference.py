@@ -15,6 +15,32 @@ input_rgb = sys.argv[1]
 input_label = sys.argv[2]
 output_label = sys.argv[3]
 
+def validate_filepath(filepath, param_name):
+    """Validate that filepath is safe and doesn't contain injection patterns."""
+    # Normalize the path
+    normalized = os.path.abspath(filepath)
+    
+    # Check for suspicious characters and patterns
+    # Allow: alphanumeric, underscore, hyphen, dot, forward slash, backslash (for Windows)
+    if not re.match(r'^[a-zA-Z0-9_.\-/\\:]+$', normalized):
+        raise ValueError(f'{param_name} contains invalid characters: {filepath}')
+    
+    # Prevent arguments that look like flags
+    basename = os.path.basename(filepath)
+    if basename.startswith('-'):
+        raise ValueError(f'{param_name} cannot start with hyphen: {filepath}')
+    
+    return normalized
+
+# Validate all input paths
+try:
+    input_rgb = validate_filepath(input_rgb, 'input_rgb')
+    input_label = validate_filepath(input_label, 'input_label')
+    output_label = validate_filepath(output_label, 'output_label')
+except ValueError as e:
+    print(f'Error: {e}')
+    exit(1)
+
 # Get proj4 string
 proj4 = check_output(['gdalsrsinfo', '-o', 'proj4', input_rgb], stderr=None)
 proj4 = proj4[1:-2]
