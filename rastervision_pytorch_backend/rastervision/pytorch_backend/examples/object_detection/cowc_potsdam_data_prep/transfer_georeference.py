@@ -11,9 +11,34 @@ if not len(sys.argv) >= 4:
           format(sys.argv[0]))
     exit()
 
-input_rgb = sys.argv[1]
-input_label = sys.argv[2]
-output_label = sys.argv[3]
+def validate_path(path, must_exist=True):
+    try:
+        # Normalize and resolve the path
+        normalized = os.path.realpath(os.path.abspath(path))
+        # Check for null bytes
+        if '\0' in path:
+            return None
+        # Check existence for input files
+        if must_exist and not os.path.isfile(normalized):
+            return None
+        return normalized
+    except (OSError, ValueError):
+        return None
+
+input_rgb = validate_path(sys.argv[1], must_exist=True)
+if input_rgb is None:
+    print('Error: Invalid or non-existent input RGB file: {}'.format(sys.argv[1]))
+    sys.exit(1)
+
+input_label = validate_path(sys.argv[2], must_exist=True)
+if input_label is None:
+    print('Error: Invalid or non-existent input label file: {}'.format(sys.argv[2]))
+    sys.exit(1)
+
+output_label = validate_path(sys.argv[3], must_exist=False)
+if output_label is None:
+    print('Error: Invalid output label path: {}'.format(sys.argv[3]))
+    sys.exit(1)
 
 # Get proj4 string
 proj4 = check_output(['gdalsrsinfo', '-o', 'proj4', input_rgb], stderr=None)
