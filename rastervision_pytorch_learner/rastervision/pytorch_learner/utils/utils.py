@@ -401,6 +401,7 @@ def log_system_details():
     """Log some system details."""
     import os
     import sys
+    import subprocess
     import psutil
     # CPUs
     log.info(f'Physical CPUs: {psutil.cpu_count(logical=False)}')
@@ -421,17 +422,17 @@ def log_system_details():
     log.info(f'Python version: {sys.version}')
     # nvidia GPU
     try:
-        with os.popen('nvcc --version') as f:
-            log.info(f.read())
-        with os.popen('nvidia-smi') as f:
-            log.info(f.read())
+        result = subprocess.run(['nvcc', '--version'], capture_output=True, text=True)
+        log.info(result.stdout)
+        result = subprocess.run(['nvidia-smi'], capture_output=True, text=True)
+        log.info(result.stdout)
         log.info('Devices:')
-        device_query = ' '.join([
+        device_query_args = [
             'nvidia-smi', '--format=csv',
             '--query-gpu=index,name,driver_version,memory.total,memory.used,memory.free'
-        ])
-        with os.popen(device_query) as f:
-            log.info(f.read())
+        ]
+        result = subprocess.run(device_query_args, capture_output=True, text=True)
+        log.info(result.stdout)
     except FileNotFoundError:
         pass
     # pytorch and CUDA
